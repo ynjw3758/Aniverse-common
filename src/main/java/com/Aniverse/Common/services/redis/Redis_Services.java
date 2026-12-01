@@ -133,9 +133,28 @@ public class Redis_Services {
 
         String sessionKey = "session:" + session.getSessionId();
         String userSessionSetKey = "user:sessions:" + session.getUserId();
+        
+        // 기존 세션들 조회 후 현재 sessionId 제외하고 삭제
+
 
         HashOperations<String, Object, Object> hashOperations = refreshTokenRedisTemplate.opsForHash();
         SetOperations<String, Object> setOperations = refreshTokenRedisTemplate.opsForSet();
+        
+        Set<Object> existingSessionIds = setOperations.members(userSessionSetKey);
+        if (existingSessionIds != null && !existingSessionIds.isEmpty()) {
+            for (Object existingSidObj : existingSessionIds) {
+                if (existingSidObj == null) {
+                    continue;
+                }
+
+                String existingSid = String.valueOf(existingSidObj);
+
+                if (!existingSid.equals(session.getSessionId())) {
+                    refreshTokenRedisTemplate.delete("session:" + existingSid);
+                    setOperations.remove(userSessionSetKey, existingSid);
+                }
+            }
+        }
 
         hashOperations.put(sessionKey, "sessionId", getSafeString(session.getSessionId()));
         hashOperations.put(sessionKey, "userId", getSafeString(session.getUserId()));

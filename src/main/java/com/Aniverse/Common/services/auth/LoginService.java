@@ -70,7 +70,7 @@ public class LoginService {
 				}else {
 					logger.error("비밀번호 틀림");
 					Map<String, Object> body = new HashMap<>();
-					body.put("id", UserInfo.get("id").toString());
+					//body.put("id", UserInfo.get("id").toString());
 					throw new CustomException(ErrorCode.INVALID_ID_OR_PASSWORD ,body);
 					
 				}
