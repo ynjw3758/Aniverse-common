@@ -1,4 +1,4 @@
-package com.Aniverse.Common.dto.pets;
+package com.Aniverse.Common.dto.pets.response;
 
 public record PetCategoryResponse(
 		Integer id,

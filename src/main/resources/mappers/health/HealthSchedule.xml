@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.Aniverse.Common.mapper.health.HealthScheduleMapper">
+<select id="insertHealthSchedule" resultType="java.util.HashMap" affectData="true" flushCache="true">
+  insert into pet_schedules (pet_id, schedule_type, scheduled_date, scheduled_at, all_day, title, description, details, status)
+  select p.pet_id, #{scheduleType}, #{scheduledDate,jdbcType=DATE}, #{scheduledAt,jdbcType=TIMESTAMP_WITH_TIMEZONE}, #{allDay}, #{title}, #{memo}, cast(#{detailsJson} as jsonb), 'SCHEDULED'
+  from user_pets p
+  where p.pet_id = #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and p.user_id = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and p.deleted_at is null
+  returning schedule_id as "scheduleId", created_at as "createdAt", updated_at as "updatedAt"
+</select>
+</mapper>
+

@@ -15,10 +15,13 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import com.Aniverse.Common.entity.Upload;
+import com.Aniverse.Common.exception.CustomException;
+import com.Aniverse.Common.exception.ErrorCode;
 import com.Aniverse.Common.mapper.ReactCommon.ReactCommon_Mapper;
 import com.Aniverse.Common.mapper.UserInfo.Setting_Mapper;
 import com.Aniverse.Common.mapper.UserInfo.User_Mapper;
 import com.Aniverse.Common.services.generation.Generation_Services;
+import com.Aniverse.Common.services.Pets.Pets_Services;
 
 
 @Service
@@ -31,19 +34,22 @@ public class MainService {
     private ReactCommon_Mapper react_common;
     private ReactCommon_Mapper ht_mapper;
     private Generation_Services generation;
+    private Pets_Services petsService;
     
     public MainService(User_Mapper user_Mapper, 
 			ReactCommon_Mapper ht_mapper,
 			@Qualifier("notiMongoTemplate") MongoTemplate notiMongoTemplate,
 			@Qualifier("uploadMongoTemplate") MongoTemplate uploadMongoTemplate, 
 			Generation_Services generation,
-			ReactCommon_Mapper react_common) {
+			ReactCommon_Mapper react_common,
+			Pets_Services petsService) {
 		this.generation = generation;
 		this.ht_mapper = ht_mapper;
 		this.notiMongoTemplate = notiMongoTemplate;
 		this.react_common = react_common;
 		this.uploadMongoTemplate = uploadMongoTemplate;
 		this.user_Mapper = user_Mapper;
+		this.petsService = petsService;
     }
 	public Map<String, Object> Mainpage_refresh(String id) {
 		Map<String, Object>result_data = new HashMap<String, Object>();
@@ -63,13 +69,14 @@ public class MainService {
 		
 		if(public_content.size() == 0) {
 			Map<String , Object> user_data = new HashMap<String,Object>();
-			user_data = user_Mapper.user_info(id);
+			user_data = getCurrentUser(id);
 	        response_data.put("id", user_data.get("id").toString());
 	        response_data.put("email", user_data.get("email").toString());
 	        response_data.put("nickname", user_data.get("nickname").toString());
 	        //response_data.put("gender", user_data.get("gender").toString());
 	        response_data.put("profile_img", user_data.get("profile_img").toString());
 	        response_data.put("content_info", "null");
+	        response_data.put("pets", petsService.getPetSummaries(id));
 	        
 	        result_data.put("tmsg", "file is empty");
 	        result_data.put("tdata", response_data);
@@ -140,7 +147,7 @@ public class MainService {
 				total_content.add(content_info);
 
 			}
-			user_data = user_Mapper.user_info(id);
+			user_data = getCurrentUser(id);
 			Query NotiQuery = new Query(
 				    new Criteria().andOperator(
 				        Criteria.where("UserId").is(id),
@@ -160,6 +167,7 @@ public class MainService {
 	        response_data.put("profile_img", user_data.get("profile_img").toString());
 	        response_data.put("content_info", total_content);
 	        response_data.put("Noti", Noti_Infos);
+	        response_data.put("pets", petsService.getPetSummaries(id));
 	        
 	        result_data.put("msg", "login success");
 	        result_data.put("data", response_data);
@@ -167,6 +175,14 @@ public class MainService {
 		}		
 		return result_data;
 		
+	}
+
+	private Map<String, Object> getCurrentUser(String userId) {
+		Map<String, Object> userData = user_Mapper.user_info_by_connectid(userId);
+		if (userData == null) {
+			throw new CustomException(ErrorCode.USER_NOT_INFO, null);
+		}
+		return userData;
 	}
 
 }

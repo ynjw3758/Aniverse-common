@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.Aniverse.Common.mapper.hospital.HospitalMapper">
+<select id="searchHospitals" resultType="java.util.HashMap">
+  select h.hospital_id as "hospitalId", h.name as "name", h.address as "address",
+         h.city as "city", h.district as "district", h.neighborhood as "neighborhood",
+         h.phone as "phone", h.is_mock as "isMock"
+  from hospitals h
+  where h.deleted_at is null
+  <choose>
+    <when test="initialsOnly">
+      and (position(#{query} in hospital_search_initials(h.name)) > 0
+        or position(#{query} in hospital_search_initials(h.address)) > 0)
+    </when>
+    <otherwise>
+      and (position(#{query} in regexp_replace(lower(h.name), '[[:space:]]+', '', 'g')) > 0
+        or position(#{query} in regexp_replace(lower(h.address), '[[:space:]]+', '', 'g')) > 0)
+    </otherwise>
+  </choose>
+  order by
+  <choose>
+    <when test="initialsOnly">
+      case when position(#{query} in hospital_search_initials(h.name)) > 0 then 0 else 1 end,
+    </when>
+    <otherwise>
+      case when regexp_replace(lower(h.name), '[[:space:]]+', '', 'g') = #{query} then 0
+           when position(#{query} in regexp_replace(lower(h.name), '[[:space:]]+', '', 'g')) = 1 then 1
+           when position(#{query} in regexp_replace(lower(h.name), '[[:space:]]+', '', 'g')) > 0 then 2
+           else 3 end,
+    </otherwise>
+  </choose>
+  h.name, h.hospital_id
+  limit #{limit} offset #{offset}
+</select>
+</mapper>
+

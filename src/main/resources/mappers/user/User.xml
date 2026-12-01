@@ -156,6 +156,12 @@
 	  select connectid,id,email, nickname,COALESCE(profile_img, 'N') AS profile_img, username  
 	  from userinfo where id=#{id};
     </select>
+
+    <select id="user_info_by_connectid" parameterType="String" resultType="java.util.HashMap">
+      select connectid,id,email, nickname,COALESCE(profile_img, 'N') AS profile_img, username
+      from userinfo
+      where connectid::text = #{userId};
+    </select>
    
     <select id="exist_info" parameterType="java.util.HashMap" resultType="boolean">
 	    select EXISTS (select 1 from

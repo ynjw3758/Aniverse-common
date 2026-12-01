@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.Aniverse.Common.mapper.hospital.HospitalReservationMapper">
+<select id="findReservationHospital" resultType="java.util.HashMap">
+  select hospital_id as "hospitalId", is_mock as "isMock"
+  from hospitals where hospital_id = #{hospitalId} and deleted_at is null
+</select>
+
+<select id="insertHospitalReservation" resultType="java.util.HashMap" affectData="true" flushCache="true">
+  insert into hospital_reservations (pet_id, hospital_id, requested_by, purpose, requested_at, memo, status, is_mock)
+  select p.pet_id, h.hospital_id, p.user_id, #{purpose}, #{requestedAt}, #{memo,jdbcType=VARCHAR}, 'PENDING', h.is_mock
+  from user_pets p cross join hospitals h
+  where p.pet_id = #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and p.user_id = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and p.deleted_at is null and h.hospital_id = #{hospitalId} and h.deleted_at is null
+  on conflict (pet_id, hospital_id, requested_at) where deleted_at is null and status in ('PENDING', 'CONFIRMED') do nothing
+  returning reservation_id as "reservationId", created_at as "createdAt", is_mock as "isMock"
+</select>
+</mapper>
+

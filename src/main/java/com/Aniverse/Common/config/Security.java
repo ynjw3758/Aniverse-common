@@ -40,6 +40,7 @@ public class Security {
 			      .authorizeHttpRequests(auth -> auth
 			          .requestMatchers(
 			              "/Pets-social/Common/**",       // ★ 로그인 전 공개 API 전부 허용
+			              "/uploads/**",                  // 반려동물 프로필 이미지 공개 경로
 			              "/.well-known/**"
 			          ).permitAll()
 			          .anyRequest().authenticated()       // (혹시 나중용 보호 경로가 있으면 여기서)

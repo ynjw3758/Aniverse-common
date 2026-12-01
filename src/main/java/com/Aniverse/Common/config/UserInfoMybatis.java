@@ -11,6 +11,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.PlatformTransactionManager;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -29,6 +31,12 @@ public class UserInfoMybatis {
 	public DataSource userdataSource() {
 		
 		return new HikariDataSource(userhikariConfig());
+	}
+
+	@Primary
+	@Bean(name = "userTransactionManager")
+	public PlatformTransactionManager userTransactionManager(@Qualifier("userdataSource") DataSource dataSource) {
+		return new DataSourceTransactionManager(dataSource);
 	}
 	
 	@Primary

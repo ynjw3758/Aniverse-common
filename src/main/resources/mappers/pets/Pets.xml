@@ -2,13 +2,57 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.Aniverse.Common.mapper.Pets.Pets_Mapper">
 
+
 <select id="getPets" parameterType="java.util.UUID" resultType="java.util.HashMap">
-   select * from user_pets where user_id=#{userId, jdbcType=OTHER};
+  select
+    p.pet_id as "petId",
+    p.name as "name",
+    p.profile_image as "profileImage",
+    p.birth_date as "birthDate",
+    p.estimated_age as "estimatedAge",
+    c.code as "categoryCode",
+    c.name_ko as "categoryNameKo",
+    b.breed_id as "breedId",
+    coalesce(b.name_ko, p.custom_breed_name) as "breedNameKo"
+  from user_pets p
+  join pet_category c on c.category_id = p.category_id
+  left join pet_breed b on b.breed_id = p.breed_id
+  where p.user_id = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and p.deleted_at is null
+  order by p.created_at desc, p.pet_id desc
 </select>
-<select id="getCatagory" resultType="com.Aniverse.Common.dto.pets.PetCategoryResponse">
+<select id="getPetDetail" resultType="java.util.HashMap">
+  select
+    p.pet_id as "petId",
+    p.name as "name",
+    p.gender as "gender",
+    p.birth_date as "birthDate",
+    p.estimated_age as "estimatedAge",
+    p.neutered_status as "neuteredStatus",
+    p.weight as "weight",
+    p.profile_image as "profileImage",
+    p.description as "description",
+    p.care_start_date as "careStartDate",
+    p.custom_breed_name as "customBreedName",
+    c.category_id as "categoryId",
+    c.code as "categoryCode",
+    c.name_ko as "categoryNameKo",
+    b.breed_id as "breedId",
+    coalesce(b.name_ko, p.custom_breed_name) as "breedNameKo",
+    b.name_en as "breedNameEn",
+    d.detail_data::text as "detailDataJson"
+  from user_pets p
+  join pet_category c on c.category_id = p.category_id
+  left join pet_breed b on b.breed_id = p.breed_id
+  left join user_pet_details d on d.pet_id = p.pet_id
+  where p.pet_id = #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and p.user_id = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and p.deleted_at is null
+</select>
+<select id="getCatagory" resultType="com.Aniverse.Common.dto.pets.response.PetCategoryResponse">
   select category_id as id, code as code, name_ko as nameKo, sort_order as sortOrder  from pet_category where is_active=true;  
 </select>
-<select id="getBreed" parameterType="String" resultType="com.Aniverse.Common.dto.pets.PetBreedResponse">
+<select id="getBreed" parameterType="String" resultType="com.Aniverse.Common.dto.pets.response.PetBreedResponse">
 
 		select b.breed_id, b.name_ko, b.name_en
 		from pet_breed b
@@ -17,4 +61,123 @@
 		  and b.is_active = true
 		order by b.popularity_score desc;
 </select>
+
+<select id="getProfileAttributes" parameterType="String" resultType="java.util.HashMap">
+  select
+    a.attribute_id as "attributeId",
+    a.attribute_key as "attributeKey",
+    a.label_ko as "labelKo",
+    a.label_en as "labelEn",
+    a.input_type as "inputType",
+    a.unit as "unit",
+    a.is_required as "required",
+    a.sort_order as "sortOrder",
+    a.placeholder_ko as "placeholderKo",
+    a.description_ko as "descriptionKo",
+    o.option_id as "optionId",
+    o.option_value as "optionValue",
+    o.option_label_ko as "optionLabelKo",
+    o.option_label_en as "optionLabelEn",
+    o.sort_order as "optionSortOrder"
+  from pet_category c
+  join pet_profile_attribute a
+    on a.category_id = c.category_id
+   and a.is_active = true
+  left join pet_profile_attribute_option o
+    on o.attribute_id = a.attribute_id
+   and o.is_active = true
+  where c.code = #{categoryCode}
+    and c.is_active = true
+  order by a.sort_order asc, a.attribute_id asc, o.sort_order asc, o.option_id asc
+</select>
+
+<select id="findCategoryIdByCode" parameterType="String" resultType="java.lang.Long">
+  select category_id
+  from pet_category
+  where code = #{categoryCode}
+    and is_active = true
+</select>
+
+<select id="insertPet" parameterType="com.Aniverse.Common.dto.pets.request.PetRegisterCommand" resultType="java.util.UUID">
+  insert into user_pets (
+    user_id,
+    name,
+    category_id,
+    breed_id,
+    custom_breed_name,
+    gender,
+    birth_date,
+    estimated_age,
+    neutered_status,
+    care_start_date,
+    weight,
+    description,
+    profile_image
+  ) values (
+    #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler},
+    #{name},
+    #{categoryId},
+    #{breedId},
+    #{customBreedName},
+    #{gender},
+    #{birthDate},
+    #{estimatedAge},
+    #{neuteredStatus},
+    #{careStartDate},
+    #{weight},
+    #{description},
+    #{profileImage}
+  )
+  returning pet_id
+</select>
+
+<insert id="insertPetDetail">
+  insert into user_pet_details (
+    pet_id,
+    detail_data,
+    schema_version
+  ) values (
+    #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler},
+    cast(#{detailDataJson} as jsonb),
+    1
+  )
+</insert>
+
+<update id="updatePet" parameterType="com.Aniverse.Common.dto.pets.request.PetUpdateCommand">
+  update user_pets
+  set
+    name = #{name},
+    category_id = #{categoryId},
+    breed_id = #{breedId},
+    custom_breed_name = #{customBreedName},
+    gender = #{gender},
+    birth_date = #{birthDate},
+    estimated_age = #{estimatedAge},
+    neutered_status = #{neuteredStatus},
+    care_start_date = #{careStartDate},
+    weight = #{weight},
+    description = #{description},
+    profile_image = #{profileImage},
+    updated_at = now()
+  where pet_id = #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and user_id = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and deleted_at is null
+</update>
+
+<insert id="upsertPetDetail">
+  insert into user_pet_details (pet_id, detail_data, schema_version)
+  values (
+    #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler},
+    cast(#{detailDataJson} as jsonb),
+    1
+  )
+  on conflict (pet_id) do update
+  set detail_data = excluded.detail_data,
+      schema_version = excluded.schema_version
+</insert>
+
+<delete id="deletePetDetail">
+  delete from user_pet_details
+  where pet_id = #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+</delete>
 </mapper>

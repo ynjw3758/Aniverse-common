@@ -19,6 +19,7 @@ public interface User_Mapper {
 	public String beforepassword(String Id); //이전 비번 조회
 	public void reset_password(Map<String ,Object> info);//비밀번호 변경
 	public Map<String ,Object> user_info(String id); //일반 계정 정보 조회
+	public Map<String ,Object> user_info_by_connectid(String userId); //인증 UUID 기준 본인 정보 조회
 	public List<Map<String, Object>> Matfalow_List(String Id); //맞팔로워 리스트 조회
 	public void Follower_connect(Map<String , Object> info); //팔로워 추가
 	public void Folloer_cancel(Map<String , Object> info); //팔로워 취소

@@ -29,7 +29,13 @@ public enum ErrorCode {
 	
     // 공통/요청값 관련(추가 추천)
     MISSING_USER_HEADER(400, "E0100", "X-User-Id 헤더가 없습니다."),
-    INVALID_UUID(400, "E0101", "UUID 형식이 올바르지 않습니다.");
+    INVALID_UUID(400, "E0101", "UUID 형식이 올바르지 않습니다."),
+    INVALID_PARAMETER(400, "E0102", "요청값이 올바르지 않습니다."),
+    INVALID_FILE_TYPE(400, "E0103", "이미지 파일만 업로드할 수 있습니다."),
+    PET_NOT_FOUND(404, "E0104", "반려동물 정보를 찾을 수 없습니다."),
+    HOSPITAL_NOT_FOUND(404, "E0105", "병원 정보를 찾을 수 없습니다."),
+    HOSPITAL_RESERVATION_UNAVAILABLE(409, "E0106", "현재 이 병원에는 예약 신청을 할 수 없습니다."),
+    HOSPITAL_RESERVATION_CONFLICT(409, "E0107", "같은 병원과 시간에 신청 중이거나 확정된 예약이 있습니다.");
 	
 	private final int status;
     private final String code;
