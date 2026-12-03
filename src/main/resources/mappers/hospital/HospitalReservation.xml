@@ -6,6 +6,58 @@
   from hospitals where hospital_id = #{hospitalId} and deleted_at is null
 </select>
 
+<select id="findReservationPolicy" resultType="java.util.HashMap">
+  select to_char(p.open_time, 'HH24:MI') as "openTime", to_char(p.close_time, 'HH24:MI') as "closeTime",
+         to_char(p.break_start, 'HH24:MI') as "breakStart", to_char(p.break_end, 'HH24:MI') as "breakEnd",
+         to_char(p.last_booking_time, 'HH24:MI') as "lastBookingTime", p.slot_minutes as "slotMinutes",
+         p.time_zone as "timeZone", p.is_mock as "isMock"
+  from hospital_reservation_policy p join hospitals h on h.hospital_id = p.hospital_id
+  where p.hospital_id = #{hospitalId} and h.deleted_at is null
+</select>
+
+<select id="findOccupiedTimes" resultType="java.lang.String">
+  select to_char(r.requested_at at time zone p.time_zone, 'HH24:MI')
+  from hospital_reservations r join hospital_reservation_policy p on p.hospital_id = r.hospital_id
+  where r.hospital_id = #{hospitalId} and r.deleted_at is null and r.status in ('PENDING', 'CONFIRMED')
+    and r.requested_at >= (cast(#{date} as timestamp) at time zone p.time_zone)
+    and r.requested_at &lt; ((cast(#{date} as date) + 1)::timestamp at time zone p.time_zone)
+</select>
+
+<select id="findMyReservations" resultType="java.util.HashMap">
+  select r.reservation_id as "reservationId", r.pet_id as "petId", r.status as "status", r.version as "version",
+         (r.status = 'CONFIRMED') as "isConfirmed", (r.status = 'PENDING') as "canModify",
+         to_char(r.requested_at at time zone p.time_zone, 'HH24:MI') as "time"
+  from hospital_reservations r join hospital_reservation_policy p on p.hospital_id = r.hospital_id
+  where r.hospital_id = #{hospitalId}
+    and r.requested_by = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and r.deleted_at is null and r.status in ('PENDING', 'CONFIRMED')
+    and r.requested_at >= (cast(#{date} as timestamp) at time zone p.time_zone)
+    and r.requested_at &lt; ((cast(#{date} as date) + 1)::timestamp at time zone p.time_zone)
+  order by r.requested_at, r.reservation_id
+</select>
+
+<select id="lockMyReservation" resultType="java.util.HashMap">
+  select r.reservation_id as "reservationId", r.hospital_id as "hospitalId", r.status as "status",
+         r.version as "version", (r.requested_at = #{requestedAt}) as "sameTime"
+  from hospital_reservations r join user_pets pet on pet.pet_id = r.pet_id
+  where r.reservation_id = #{reservationId}
+    and r.pet_id = #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and r.requested_by = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and pet.user_id = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and pet.deleted_at is null and r.deleted_at is null
+  for update of r
+</select>
+
+<select id="updatePendingReservation" resultType="java.util.HashMap" affectData="true" flushCache="true">
+  update hospital_reservations set requested_at = #{requestedAt}, memo = #{memo,jdbcType=VARCHAR},
+    version = version + 1, updated_at = now()
+  where reservation_id = #{reservationId}
+    and pet_id = #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and requested_by = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
+    and version = #{version} and status = 'PENDING' and deleted_at is null
+  returning reservation_id as "reservationId", version as "version", status as "status", updated_at as "updatedAt"
+</select>
+
 <select id="insertHospitalReservation" resultType="java.util.HashMap" affectData="true" flushCache="true">
   insert into hospital_reservations (pet_id, hospital_id, requested_by, purpose, requested_at, memo, status, is_mock)
   select p.pet_id, h.hospital_id, p.user_id, #{purpose}, #{requestedAt}, #{memo,jdbcType=VARCHAR}, 'PENDING', h.is_mock
@@ -13,8 +65,8 @@
   where p.pet_id = #{petId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
     and p.user_id = #{userId, typeHandler=com.Aniverse.Common.config.typehandler.UuidTypeHandler}
     and p.deleted_at is null and h.hospital_id = #{hospitalId} and h.deleted_at is null
-  on conflict (pet_id, hospital_id, requested_at) where deleted_at is null and status in ('PENDING', 'CONFIRMED') do nothing
-  returning reservation_id as "reservationId", created_at as "createdAt", is_mock as "isMock"
+  on conflict do nothing
+  returning reservation_id as "reservationId", created_at as "createdAt", is_mock as "isMock", version as "version"
 </select>
 </mapper>
 

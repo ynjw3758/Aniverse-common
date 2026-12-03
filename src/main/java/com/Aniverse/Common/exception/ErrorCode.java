@@ -35,7 +35,9 @@ public enum ErrorCode {
     PET_NOT_FOUND(404, "E0104", "반려동물 정보를 찾을 수 없습니다."),
     HOSPITAL_NOT_FOUND(404, "E0105", "병원 정보를 찾을 수 없습니다."),
     HOSPITAL_RESERVATION_UNAVAILABLE(409, "E0106", "현재 이 병원에는 예약 신청을 할 수 없습니다."),
-    HOSPITAL_RESERVATION_CONFLICT(409, "E0107", "같은 병원과 시간에 신청 중이거나 확정된 예약이 있습니다.");
+    HOSPITAL_RESERVATION_CONFLICT(409, "E0107", "같은 병원과 시간에 신청 중이거나 확정된 예약이 있습니다."),
+    RESERVATION_NOT_FOUND(404, "E0108", "예약 정보를 찾을 수 없습니다."),
+    RESERVATION_CHANGED(409, "E0109", "예약 상태 또는 정보가 변경되어 수정할 수 없습니다. 다시 조회해주세요.");
 	
 	private final int status;
     private final String code;

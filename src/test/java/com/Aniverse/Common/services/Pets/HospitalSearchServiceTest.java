@@ -37,4 +37,25 @@ class HospitalSearchServiceTest {
         assertThrows(CustomException.class, () -> service.search("   ", 0, 20));
         verifyNoInteractions(mapper);
     }
+
+    @Test void includesBusinessHoursFromPolicy() {
+        var row = Map.<String, Object>of("hospitalId", 1L, "policyHospitalId", 1L, "name", "병원",
+                "openTime", "10:00", "closeTime", "19:00", "breakStart", "12:00", "breakEnd", "13:00",
+                "lastBookingTime", "18:00", "timeZone", "Asia/Seoul", "policyIsMock", true);
+        when(mapper.searchHospitals("병원", false, 21, 0L)).thenReturn(List.of(row));
+        var data = (Map<?, ?>) service.search("병원", 0, 20).get("data");
+        var item = (Map<?, ?>) ((List<?>) data.get("items")).get(0);
+        var hours = (Map<?, ?>) item.get("businessHours");
+        assertEquals("10:00", hours.get("openTime"));
+        assertEquals("18:00", hours.get("lastBookingTime"));
+        assertFalse(item.containsKey("policyHospitalId"));
+    }
+
+    @Test void returnsNullWhenPolicyIsMissing() {
+        when(mapper.searchHospitals("병원", false, 21, 0L)).thenReturn(List.of(Map.of("hospitalId", 1L, "name", "병원")));
+        var data = (Map<?, ?>) service.search("병원", 0, 20).get("data");
+        var item = (Map<?, ?>) ((List<?>) data.get("items")).get(0);
+        assertTrue(item.containsKey("businessHours"));
+        assertNull(item.get("businessHours"));
+    }
 }

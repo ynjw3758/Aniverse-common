@@ -4,8 +4,16 @@
 <select id="searchHospitals" resultType="java.util.HashMap">
   select h.hospital_id as "hospitalId", h.name as "name", h.address as "address",
          h.city as "city", h.district as "district", h.neighborhood as "neighborhood",
-         h.phone as "phone", h.is_mock as "isMock"
+         h.phone as "phone", h.is_mock as "isMock",
+         p.hospital_id as "policyHospitalId",
+         to_char(p.open_time, 'HH24:MI') as "openTime",
+         to_char(p.close_time, 'HH24:MI') as "closeTime",
+         to_char(p.break_start, 'HH24:MI') as "breakStart",
+         to_char(p.break_end, 'HH24:MI') as "breakEnd",
+         to_char(p.last_booking_time, 'HH24:MI') as "lastBookingTime",
+         p.time_zone as "timeZone", p.is_mock as "policyIsMock"
   from hospitals h
+  left join hospital_reservation_policy p on p.hospital_id = h.hospital_id
   where h.deleted_at is null
   <choose>
     <when test="initialsOnly">
